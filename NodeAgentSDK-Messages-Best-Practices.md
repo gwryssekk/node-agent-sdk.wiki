@@ -32,7 +32,7 @@ function onConversationChangeNotification(body) {
         const change = body.changes[i];
         const conversationId = change.result.convId;
 
-        // If we haven't seent his conversation, store it and subscribeMessagingEvents.
+        // If we haven't seen this conversation, store it and subscribeMessagingEvents.
         // NodeAgentSDK will fire ms.MessagingEventNotification for every message event
         // in the conversation. Note that it is possible that, at this point, the first
         // message in the conversation has not been fully recorded in UMS and may not be instantly
@@ -153,7 +153,6 @@ function onConversationChangeNotification(body) {
         
         if (!conversations.hasOwnProperty(conversationId)) {
             conversations[conversationId] = {
-                subscribedMs: true,
                 botJoined: true
             }
         }
