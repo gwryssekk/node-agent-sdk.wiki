@@ -7,7 +7,7 @@ The [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#s
 method performs a one time query of all messages that currently exist in the conversation.  As we will see below,
 calling this method too early can occasionally result in missing the first message in a conversation. 
 
-####Example 1 -- subscribeMessagingEvents when there is a new conversation
+Example 1 -- subscribeMessagingEvents when there is a new conversation
 ```javascript
 const conversations = {};
 // connect agent
@@ -33,7 +33,6 @@ function onConversationChangeNotification(body) {
         // in the conversation. Note that it is possible that, at this point, the first
         // message in the conversation has not been fully recorded in UMS and may not be instantly
         // available.  This could result in missing the first messaging event notification.
-        // 
         if (!conversations.hasOwnProperty(conversationId)) {
             conversations[conversationId] = {
                 subscribedMs: true
