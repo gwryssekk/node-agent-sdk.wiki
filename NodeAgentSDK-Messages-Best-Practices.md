@@ -59,7 +59,7 @@ will see in an example below, this attribute can be used in conjunction with [su
 to avoid missing message notifications. 
 
 The last content event attribute can be used to verify that there is at least one messaging event available.
-#### Example 2
+#### Example 2 - waiting to query available messages until there is at least one available
 ```javascript
 const conversations = {};
 // connect agent
@@ -107,7 +107,7 @@ it is possible that some messages may be received more than once since the messa
 as a result of joining the conversation as well as from the subscribeMessagingEvents call.  In this scenario,
 your code will need to be able to handle receiving a messaging notification more than once. 
 
-#### Example 3
+#### Example 3 - querying the available messages and joining the conversation
 ```javascript
 const conversations = {};
 // connect agent
