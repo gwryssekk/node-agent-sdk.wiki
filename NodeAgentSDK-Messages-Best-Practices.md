@@ -2,6 +2,8 @@ It is common for bots to take action on messages.  There are several methods ava
 to receive messages.  This guide summarizes the different ways your bot can receive message notifications
 and provides examples of some best practice guidelines to ensure that messages are not missed.
 
+The following examples assume that you have connected and [subscribed](https://github.com/LivePersonInc/node-agent-sdk#subscribeexconversations) to receive conversation change notifications. 
+
 ### Subscribe Messaging Events
 The [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents) 
 method performs a one time query of all messages that currently exist in the conversation.  As we will see below,
@@ -22,6 +24,8 @@ agentConnection.on('ms.MessagingEventNotification', onMsNotification.bind(this))
 function onMsNotification(body) {
     // implement logic for handling message event notifications
 }
+
+
 
 function onConversationChangeNotification(body) {
     for (let i = 0; i < body.changes.length; i++) {
