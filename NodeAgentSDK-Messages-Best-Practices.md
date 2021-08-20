@@ -5,10 +5,10 @@ and provides examples of some best practice guidelines to ensure that messages a
 The following examples assume that you have connected and [subscribed](https://github.com/LivePersonInc/node-agent-sdk#subscribeexconversations) to receive conversation change notifications.
 
 The [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
-method performs a one time query of all messages that currently exist in the conversation.  This method 
+method performs a one time query of all messages that currently exist in the conversation.  This method
 should be used in conjunction with the waiting for a last content event notification or joining the conversation.
-To ensure that your bot receives all message event notifications we recommend using one of the methods 
-below. 
+To ensure that your bot receives all message event notifications we recommend using one of the methods
+below.
 
 ### Last Content Notification
 
@@ -39,32 +39,37 @@ function onConversationChangeNotification(body) {
         const change = body.changes[i];
         const conversationId = change.result.convId;
         const hasMessage = Boolean(change.result.lastContentEventNotification);
+        if (!conversations.hasOwnProperty(conversationId)) {
+            conversations[conversationId] = {
+                subscribedMs: false
+            }
+        }
+        const conversation = conversations[conversationId];
         // By waiting to perform subscribeMessagingEvents until a lastContentEventNotification
         // is present we can be sure that subscribeMessagingEvents will have at least one
         // message available.
-        if (hasMessage) {
+        if (hasMessage && !conversation.subscribedMs) {
             agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
                 if (e) {
                     console.error(e);
                 }
             });
+            conversation.subscribedMs = true;
         }
-        
-        if (!conversations.hasOwnProperty(conversationId)) {
-            conversations[conversationId] = {
-                subscribedMs: true
-            }
-        }
+
     }
 }
 ```
 ### Joining the conversation
-Sometimes a bot needs to be aware of all messages in the conversation.  In this case, you can
-join the conversation with [updateConversationField](https://github.com/LivePersonInc/node-agent-sdk#updateconversationfield)
-Note that if this is used in conjunction with [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
-it is possible that some messages may be received more than once since the message can be received both
-as a result of joining the conversation as well as from the subscribeMessagingEvents call.  In this scenario,
-your code will need to be able to handle receiving a messaging notification more than once.
+The cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that 
+contains the last content event (if one exists). This can be used in place of 
+ms.MessagingEventNotification to receive messages. 
+
+Messages may have been sent prior to the bot 
+receiving its first cqm.ExConversationChangeNotification for a conversation, this is indicated by the 
+existence of a lastContentEventNotification with sequence greater than 0. In this case you should call 
+subscribeMessagingEvents to request the prior messages, which will arrive via the 
+‘ms.MessagingEventNotification’ event.
 
 #### Example 2 - querying the available messages and joining the conversation
 ```javascript
@@ -87,6 +92,12 @@ function onConversationChangeNotification(body) {
         const change = body.changes[i];
         const conversationId = change.result.convId;
         const hasMessage = Boolean(change.result.lastContentEventNotification);
+        if (!conversations.hasOwnProperty(conversationId)) {
+            conversations[conversationId] = {
+                subscribedMs: false
+            }
+        }
+        const conversation = conversations[conversationId];
         // Join the conversation if we haven't joined previously
         if (!conversation.botJoined) {
             conversation.botJoined = true;
@@ -101,18 +112,20 @@ function onConversationChangeNotification(body) {
                 if (e) { console.error(e) }
                 console.log(resp)
             });
-        }
-        if (hasMessage) {
-            agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
-                if (e) {
-                    console.error(e);
-                }
-            });
-        }
-        
-        if (!conversations.hasOwnProperty(conversationId)) {
-            conversations[conversationId] = {
-                botJoined: true
+
+            // If the lastContentEventNotification sequence is greater than zero that means that at 
+            // least one message has been sent before we joined the conversation 
+            // and we need to call subscribeMessagingEvents to get the prior notifications.
+            if (
+                hasMessage &&
+                !conversation.subscribedMs &&
+                change.result.lastContentEventNotification.sequence > 0) {
+                agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
+                    if (e) {
+                        console.error(e);
+                    }
+                });
+                conversation.subscribedMs = true;
             }
         }
     }
