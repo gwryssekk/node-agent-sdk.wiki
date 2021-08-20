@@ -61,7 +61,7 @@ function onConversationChangeNotification(body) {
 }
 ```
 ### Joining the conversation
-The cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that 
+As mentioned previously, the cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that 
 contains the last content event (if one exists). This can be used in place of 
 ms.MessagingEventNotification to receive messages. 
 
@@ -70,6 +70,9 @@ receiving its first cqm.ExConversationChangeNotification for a conversation, thi
 existence of a lastContentEventNotification with sequence greater than 0. In this case you should call 
 subscribeMessagingEvents to request the prior messages, which will arrive via the 
 ‘ms.MessagingEventNotification’ event.
+
+If you want to receive all publishEvents, in addition to contentEvents, you can add your bot as a 
+participant of the conversation. 
 
 #### Example 2 - querying the available messages and joining the conversation
 ```javascript
@@ -94,7 +97,8 @@ function onConversationChangeNotification(body) {
         const hasMessage = Boolean(change.result.lastContentEventNotification);
         if (!conversations.hasOwnProperty(conversationId)) {
             conversations[conversationId] = {
-                subscribedMs: false
+                subscribedMs: false,
+                botJoined: false
             }
         }
         const conversation = conversations[conversationId];
