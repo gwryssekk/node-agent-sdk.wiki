@@ -66,7 +66,7 @@ contains the last content event (if one exists). This can be used in place of
 ms.MessagingEventNotification to receive messages. 
 
 Messages may have been sent prior to the bot 
-receiving its first cqm.ExConversationChangeNotification for a conversation, this is indicated by the 
+receiving its first cqm.ExConversationChangeNotification for a conversation; this is indicated by the 
 existence of a lastContentEventNotification with sequence greater than 0. In this case you should call 
 subscribeMessagingEvents to request the prior messages, which will arrive via the 
 ‘ms.MessagingEventNotification’ event.
