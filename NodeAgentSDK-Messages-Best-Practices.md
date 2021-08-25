@@ -77,7 +77,7 @@ function onConversationChangeNotification(body) {
                 // This is simply the next message.  Process it.
                 processSingleMessage(lastContentEventNotification, conversation);
             } else {
-                // We've missed one.  Query for all messages. Be sure to include logic
+                // We've missed one or more.  Query for all messages. Be sure to include logic
                 // to handle duplicates.
                 agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
                     if (e) {
