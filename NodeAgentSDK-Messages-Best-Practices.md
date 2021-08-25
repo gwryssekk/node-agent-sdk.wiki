@@ -30,49 +30,78 @@ agentConnection.on('cqm.ExConversationChangeNotification', onConversationChangeN
 // Listen for messaging events
 agentConnection.on('ms.MessagingEventNotification', onMsNotification.bind(this));
 
+/*
+Process a single message.  This can come from the last content event or,
+if some messages were missed, from subscribeMessagingEvents.
+ */
+function processSingleMessage(messageBody, conversation) {
+    // Don't process the message if we've already handled it. 
+    if (!conversation.seenMessageSequences[messageBody.sequence]) {
+        // process the message
+        console.log(`Handling message ${messageBody.sequence} on conversation ${messageBody.conversationId}`);
+        conversation.seenMessageSequences[messageBody.sequence] = true;
+    }
+}
+
+/*
+ subscribeMessaging events causes this method to trigger.  The message
+  can contain 1 to many message notifications.  
+ */
 function onMsNotification(body) {
-    // implement logic for handling message event notifications
+    const conversationId = body.dialogId;
+    const conversation = conversations[conversationId];
+    for (let i = 0; i < body.changes.length; i++) {
+        processSingleMessage(body.changes[i], conversation);
+    }
 }
 
 function onConversationChangeNotification(body) {
     for (let i = 0; i < body.changes.length; i++) {
         const change = body.changes[i];
         const conversationId = change.result.convId;
-        const hasMessage = Boolean(change.result.lastContentEventNotification);
+        const lastContentEventNotification = change.result.lastContentEventNotification;
+        const hasMessage = Boolean(lastContentEventNotification);
         if (!conversations.hasOwnProperty(conversationId)) {
             conversations[conversationId] = {
-                subscribedMs: false
+                seenMessageSequences: []
             }
         }
         const conversation = conversations[conversationId];
-        // By waiting to perform subscribeMessagingEvents until a lastContentEventNotification
-        // is present we can be sure that subscribeMessagingEvents will have at least one
-        // message available.
-        if (hasMessage && !conversation.subscribedMs) {
-            agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
-                if (e) {
-                    console.error(e);
-                }
-            });
-            conversation.subscribedMs = true;
+        const highestSeenMessage = conversation.seenMessageSequences.length;
+        // If there are no messages at the moment, no need to do anything.
+        if (hasMessage) {
+            // If we have missed any notifications (lastContentEvent sequence is greater than the
+            // last seen message sequence by more than 1), we need to query messages to process
+            // the missing ones.
+            if ((lastContentEventNotification.sequence - highestSeenMessage) <= 1) {
+                // This is simply the next message.  Process it.
+                processSingleMessage(lastContentEventNotification, conversation);
+            } else {
+                // We've missed one.  Query for all messages. Be sure to include logic
+                // to handle duplicates.
+                agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
+                    if (e) {
+                        console.error(e);
+                    }
+                });
+            }
         }
-
     }
 }
 ```
 ### Joining the conversation
-As mentioned previously, the cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that 
-contains the last content event (if one exists). This can be used in place of 
-ms.MessagingEventNotification to receive messages. 
+As mentioned previously, the cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that
+contains the last content event (if one exists). This can be used in place of
+ms.MessagingEventNotification to receive messages.
 
-Messages may have been sent prior to the bot 
-receiving its first cqm.ExConversationChangeNotification for a conversation; this is indicated by the 
-existence of a lastContentEventNotification with sequence greater than 0. In this case you should call 
-subscribeMessagingEvents to request the prior messages, which will arrive via the 
+Messages may have been sent prior to the bot
+receiving its first cqm.ExConversationChangeNotification for a conversation; this is indicated by the
+existence of a lastContentEventNotification with sequence greater than 0. In this case you should call
+subscribeMessagingEvents to request the prior messages, which will arrive via the
 ‘ms.MessagingEventNotification’ event.
 
-If you want to receive all publishEvents, in addition to contentEvents, you can add your bot as a 
-participant of the conversation. 
+If you want to receive all publishEvents, in addition to contentEvents, you can add your bot as a
+participant of the conversation.
 
 #### Example 2 - querying the available messages and joining the conversation
 ```javascript
