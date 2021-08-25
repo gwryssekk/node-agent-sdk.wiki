@@ -30,31 +30,6 @@ agentConnection.on('cqm.ExConversationChangeNotification', onConversationChangeN
 // Listen for messaging events
 agentConnection.on('ms.MessagingEventNotification', onMsNotification.bind(this));
 
-/*
-Process a single message.  This can come from the last content event or,
-if some messages were missed, from subscribeMessagingEvents.
- */
-function processSingleMessage(messageBody, conversation) {
-    // Don't process the message if we've already handled it. 
-    if (!conversation.seenMessageSequences[messageBody.sequence]) {
-        // process the message
-        console.log(`Handling message ${messageBody.sequence} on conversation ${messageBody.conversationId}`);
-        conversation.seenMessageSequences[messageBody.sequence] = true;
-    }
-}
-
-/*
- subscribeMessaging events causes this method to trigger.  The message
-  can contain 1 to many message notifications.  
- */
-function onMsNotification(body) {
-    const conversationId = body.dialogId;
-    const conversation = conversations[conversationId];
-    for (let i = 0; i < body.changes.length; i++) {
-        processSingleMessage(body.changes[i], conversation);
-    }
-}
-
 function onConversationChangeNotification(body) {
     for (let i = 0; i < body.changes.length; i++) {
         const change = body.changes[i];
@@ -77,7 +52,7 @@ function onConversationChangeNotification(body) {
                 // This is simply the next message.  Process it.
                 processSingleMessage(lastContentEventNotification, conversation);
             } else {
-                // We've missed one or more.  Query for all messages. Be sure to include logic
+                // We've missed one.  Query for all messages. Be sure to include logic
                 // to handle duplicates.
                 agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
                     if (e) {
@@ -86,6 +61,31 @@ function onConversationChangeNotification(body) {
                 });
             }
         }
+    }
+}
+
+/*
+    Process a single message.  This can come from the last content event or,
+    if some messages were missed, from subscribeMessagingEvents.
+ */
+function processSingleMessage(messageBody, conversation) {
+    // Don't process the message if we've already handled it. 
+    if (!conversation.seenMessageSequences[messageBody.sequence]) {
+        // process the message
+        console.log(`Handling message ${messageBody.sequence} on conversation ${messageBody.conversationId}`);
+        conversation.seenMessageSequences[messageBody.sequence] = true;
+    }
+}
+
+/*
+     subscribeMessaging events causes this method to trigger.  The message
+     can contain 1 to many message notifications.  
+ */
+function onMsNotification(body) {
+    const conversationId = body.dialogId;
+    const conversation = conversations[conversationId];
+    for (let i = 0; i < body.changes.length; i++) {
+        processSingleMessage(body.changes[i], conversation);
     }
 }
 ```
